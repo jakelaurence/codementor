@@ -1,7 +1,6 @@
 import flet as ft
 from services.api_client import ApiClient
 from security.rbac import guard_route, Role
-from components import theme as T
 from components import theme as T, ui as U
 from views.shared.register import register_view
 from views.shared.help_settings import settings_view, help_view
@@ -110,8 +109,6 @@ async def main(page: ft.Page):
                 error.visible = True
                 page.update()
 
-        # quick_login removed: no demo credentials in production flow
-
         brand_logo = ft.Image(src=LOGO_SVG % p["seed"], width=72, height=72)
 
         form_column = ft.Column(
@@ -153,7 +150,6 @@ async def main(page: ft.Page):
                     ],
                     alignment=ft.MainAxisAlignment.CENTER,
                 ),
-                ft.Text("Contact your administrator for account access.", size=12, color=p["muted"], text_align=ft.TextAlign.CENTER),
                 ft.Container(height=T.SPACE_8),
                 ft.Text("Demo credentials: apprentice / password  |  mentor / password  |  admin / password", size=11, color=p["muted"], text_align=ft.TextAlign.CENTER, italic=True),
             ],
@@ -237,9 +233,6 @@ async def main(page: ft.Page):
             )
         )
 
-    def show_admin():
-        swap(admin_view(page, api, session, theme_mode(), on_back=route_to_home))
-
     def show_records():
         swap(records_view(page, api, session, theme_mode(), on_back=route_to_home))
 
@@ -264,6 +257,8 @@ async def main(page: ft.Page):
             show_apprentice_dashboard()
         elif session["role"] == "mentor":
             show_mentor_dashboard()
+        elif session["role"] == "admin":
+            show_admin()
         else:
             swap(build_login_view())
 
@@ -383,6 +378,7 @@ async def main(page: ft.Page):
         drawer.width = 0
         page.update()
         swap(build_login_view())
+
 
 if __name__ == "__main__":
     ft.run(main)
