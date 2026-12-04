@@ -39,6 +39,14 @@ def get_colors(theme_mode=ft.ThemeMode.LIGHT) -> dict:
 def get_palette(theme_mode=ft.ThemeMode.LIGHT) -> dict:
     return get_colors(theme_mode)
 
+def score_color(score, theme_mode=ft.ThemeMode.LIGHT) -> str:
+    p = get_colors(theme_mode)
+    if score >= 70:
+        return p["strong"]
+    if score >= 50:
+        return p["accent"]
+    return p["weak"]
+
 def build_light_theme() -> ft.Theme:
     theme = ft.Theme(color_scheme_seed="#059669", use_material3=True)
     theme.page_background = LIGHT["bg"]

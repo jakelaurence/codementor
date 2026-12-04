@@ -7,17 +7,35 @@ def palette(theme_mode=ft.ThemeMode.LIGHT) -> dict:
 
 
 def studio_button(text, on_click, icon=None, variant="primary", theme_mode=ft.ThemeMode.LIGHT):
-    """Warm, editorial button with subtle ink feedback — not the default Material style."""
+    """Warm, editorial button with subtle ink feedback and hover lift."""
     p = palette(theme_mode)
-    return ft.Container(
-        content=ft.Row([ft.Icon(icon, size=16), ft.Text(text, weight=ft.FontWeight.W_700)], alignment=ft.MainAxisAlignment.CENTER),
+    is_primary = variant == "primary"
+    base_bg = p["accent"] if is_primary else ft.Colors.TRANSPARENT
+    hover_bg = p["seed_dark"] if is_primary else p["surface"]
+
+    container = ft.Container(
+        content=ft.Row([ft.Icon(icon, size=16, color=ft.Colors.WHITE if is_primary else p["base"]), ft.Text(text, weight=ft.FontWeight.W_700, color=ft.Colors.WHITE if is_primary else p["base"])], alignment=ft.MainAxisAlignment.CENTER),
         on_click=on_click,
         padding=ft.Padding.symmetric(horizontal=T.SPACE_16, vertical=T.SPACE_8),
-        bgcolor=p["accent"] if variant == "primary" else ft.Colors.TRANSPARENT,
+        bgcolor=base_bg,
         border=ft.Border.all(1.5, p["outline"]),
         border_radius=T.RADIUS_SM,
-        animation_duration=200,
+        animate=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
+        scale=ft.Scale(1.0),
+        animate_scale=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
     )
+
+    def on_hover(e):
+        if e.data == "true":
+            container.bgcolor = hover_bg
+            container.scale = ft.Scale(1.04)
+        else:
+            container.bgcolor = base_bg
+            container.scale = ft.Scale(1.0)
+        container.update()
+
+    container.on_hover = on_hover
+    return container
 
 
 def studio_panel(controls, title=None, theme_mode=ft.ThemeMode.LIGHT):

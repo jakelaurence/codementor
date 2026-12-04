@@ -1,10 +1,15 @@
 import flet as ft
 from services.api_client import ApiClient
-from auth.rbac import guard_route, Role
+from security.rbac import guard_route, Role
 from components import theme as T
 from components import theme as T, ui as U
 from views.shared.register import register_view
 from views.shared.help_settings import settings_view, help_view
+from views.create_admin import create_admin_view
+from views.records import records_view
+from views.admin import admin_view
+from views.audit_viewer import audit_viewer_view
+from views.about import about_view
 from views.apprentice.dashboard import apprentice_dashboard_view
 from views.apprentice.diagnostic import diagnostic_view
 from views.apprentice.skill_profile import skill_profile_view
@@ -68,6 +73,8 @@ async def main(page: ft.Page):
             show_apprentice_dashboard()
         elif session["role"] == "mentor":
             show_mentor_dashboard()
+        elif session["role"] == "admin":
+            show_admin()
         else:
             swap(build_login_view())
 
@@ -76,14 +83,12 @@ async def main(page: ft.Page):
 
         username = ft.TextField(
             label="Username",
-            value="apprentice",
             prefix_icon=ft.Icons.PERSON_OUTLINE,
             border_radius=T.RADIUS_MD,
             border_color=p["outline"],
         )
         password = ft.TextField(
             label="Password",
-            value="password",
             password=True,
             can_reveal_password=True,
             prefix_icon=ft.Icons.LOCK_OUTLINE,
@@ -96,17 +101,16 @@ async def main(page: ft.Page):
             user = api.login(username.value.strip(), password.value)
             if "role" in user:
                 session.update(role=user["role"], user_id=user["user_id"], username=user.get("username", username.value.strip()))
+                menu_btn.visible = True
+                page.update()
+                refresh_menu_visibility()
                 route_to_home()
             else:
                 error.value = "Invalid username or password."
                 error.visible = True
                 page.update()
 
-        def quick_login(role):
-            user = api.login(role, "password")
-            if "role" in user:
-                session.update(role=user["role"], user_id=user["user_id"], username=user.get("username", role))
-                route_to_home()
+        # quick_login removed: no demo credentials in production flow
 
         brand_logo = ft.Image(src=LOGO_SVG % p["seed"], width=72, height=72)
 
@@ -149,14 +153,9 @@ async def main(page: ft.Page):
                     ],
                     alignment=ft.MainAxisAlignment.CENTER,
                 ),
-                ft.Row(
-                    [
-                        ft.Text("Quick Access:", size=12, color=p["muted"]),
-                        ft.TextButton("Apprentice Demo", on_click=lambda _: quick_login("apprentice")),
-                        ft.TextButton("Mentor Demo", on_click=lambda _: quick_login("mentor")),
-                    ],
-                    alignment=ft.MainAxisAlignment.CENTER,
-                ),
+                ft.Text("Contact your administrator for account access.", size=12, color=p["muted"], text_align=ft.TextAlign.CENTER),
+                ft.Container(height=T.SPACE_8),
+                ft.Text("Demo credentials: apprentice / password  |  mentor / password  |  admin / password", size=11, color=p["muted"], text_align=ft.TextAlign.CENTER, italic=True),
             ],
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             spacing=T.SPACE_24,
@@ -238,6 +237,21 @@ async def main(page: ft.Page):
             )
         )
 
+    def show_admin():
+        swap(admin_view(page, api, session, theme_mode(), on_back=route_to_home))
+
+    def show_records():
+        swap(records_view(page, api, session, theme_mode(), on_back=route_to_home))
+
+    def show_admin():
+        swap(admin_view(page, api, session, theme_mode(), on_back=route_to_home))
+
+    def show_audit():
+        swap(audit_viewer_view(page, api, session, theme_mode(), on_back=route_to_home))
+
+    def show_about():
+        swap(about_view(page, theme_mode(), on_back=route_to_home))
+
     def toggle_dark_mode(e):
         session["dark_mode"] = not session["dark_mode"]
         tm = theme_mode()
@@ -265,6 +279,27 @@ async def main(page: ft.Page):
         page.update()
 
     p = colors()
+
+    tile_admin = ft.ListTile(
+        leading=ft.Icon(ft.Icons.ADMIN_PANEL_SETTINGS, size=20, color=p["base"]),
+        title=ft.Text("Administration", color=p["base"]),
+        on_click=lambda _: close_drawer_and_route(show_admin),
+        visible=False,
+    )
+    tile_audit = ft.ListTile(
+        leading=ft.Icon(ft.Icons.FACT_CHECK, size=20, color=p["base"]),
+        title=ft.Text("Audit Log", color=p["base"]),
+        on_click=lambda _: close_drawer_and_route(show_audit),
+        visible=False,
+    )
+
+    def refresh_menu_visibility():
+        role = session["role"]
+        is_admin = role == "admin"
+        tile_admin.visible = is_admin
+        tile_audit.visible = is_admin
+        page.update()
+
     drawer = ft.Container(
         content=ft.Column(
             [
@@ -280,6 +315,18 @@ async def main(page: ft.Page):
                     on_click=lambda _: close_drawer_and_route(route_to_home),
                 ),
                 ft.ListTile(
+                    leading=ft.Icon(ft.Icons.LIST_ALT, size=20, color=p["base"]),
+                    title=ft.Text("Records", color=p["base"]),
+                    on_click=lambda _: close_drawer_and_route(show_records),
+                ),
+                tile_admin,
+                tile_audit,
+                ft.ListTile(
+                    leading=ft.Icon(ft.Icons.INFO_OUTLINE, size=20, color=p["base"]),
+                    title=ft.Text("About", color=p["base"]),
+                    on_click=lambda _: close_drawer_and_route(show_about),
+                ),
+                ft.ListTile(
                     leading=ft.Icon(ft.Icons.PERSON, size=20, color=p["base"]),
                     title=ft.Text("User Profile", color=p["base"]),
                     on_click=lambda _: close_drawer_and_route(lambda: swap(settings_view(page, theme_mode(), session, on_back=route_to_home))),
@@ -292,7 +339,7 @@ async def main(page: ft.Page):
                 ft.ListTile(
                     leading=ft.Icon(ft.Icons.LOGOUT, size=20, color=p["base"]),
                     title=ft.Text("Sign Out", color=p["base"]),
-                    visible=session["role"] is not None,
+                    visible=True,
                     on_click=lambda _: close_drawer_and_route(logout),
                 ),
             ],
@@ -314,7 +361,7 @@ async def main(page: ft.Page):
 
     # Persistent UI elements with subtle styling
     dark_switch = ft.Switch(label="Dark Mode", value=session["dark_mode"], on_change=toggle_dark_mode)
-    menu_btn = ft.IconButton(icon=ft.Icons.MENU, on_click=show_menu, tooltip="Menu")
+    menu_btn = ft.IconButton(icon=ft.Icons.MENU, on_click=show_menu, tooltip="Menu", visible=False)
     top_bar = ft.Row([dark_switch, menu_btn], alignment=ft.MainAxisAlignment.END)
 
     page.add(
@@ -330,6 +377,11 @@ async def main(page: ft.Page):
 
     def logout():
         session.update(role=None, user_id=None)
+        menu_btn.visible = False
+        tile_admin.visible = False
+        tile_audit.visible = False
+        drawer.width = 0
+        page.update()
         swap(build_login_view())
 
 if __name__ == "__main__":

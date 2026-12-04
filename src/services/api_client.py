@@ -17,8 +17,8 @@ class ApiClient:
                 return {"user_id": 1, "username": "apprentice", "role": "apprentice", "token": "mock-token-a"}
             elif username == "mentor":
                 return {"user_id": 2, "username": "mentor", "role": "mentor", "token": "mock-token-m"}
-            elif username == "instructor":
-                return {"user_id": 3, "username": "instructor", "role": "instructor", "token": "mock-token-i"}
+            elif username == "admin":
+                return {"user_id": 3, "username": "admin", "role": "admin", "token": "mock-token-a"}
         return {"error": "Invalid credentials"}
 
     def register(self, username, password, role):

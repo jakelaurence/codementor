@@ -17,9 +17,9 @@ def diagnostic_view(page: ft.Page, api_client: ApiClient, on_back, on_submit, th
                         [
                             ft.Radio(value="a", label="Option A", label_style=ft.TextStyle(color=p["base"])),
                             ft.Radio(value="b", label="Option B", label_style=ft.TextStyle(color=p["base"])),
-                        ]
-                    ),
-                    spacing=4
+                        ],
+                        spacing=4,
+                    )
                 )
             )
         else:
